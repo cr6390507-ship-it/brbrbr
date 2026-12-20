@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>White Beard</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Tahoma", sans-serif; }
+  body { background:#f8fafc; color:#0b1e33; }
+  .wrap { max-width:1280px; margin:0 auto; padding:1.5rem 1rem; }
+  nav { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem; padding:1rem 0 1.5rem; border-bottom:1px solid #e2e8f0; margin-bottom:1.5rem; }
+  .brand { font-size:1.5rem; font-weight:700; }
+  .nav-links { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; }
+  .nav-links button { background:none; border:1px solid #e2e8f0; padding:.5rem 1rem; border-radius:999px; cursor:pointer; font-size:.9rem; font-weight:500; display:inline-flex; align-items:center; gap:.35rem; }
+  .nav-links button.active { background:#0b1e33; color:#fff; border-color:#0b1e33; }
+  .nav-links button:hover:not(.active) { background:#f1f5f9; }
+  .lang-btn { background:#eef2f6 !important; font-weight:700; }
+  .cart-btn { position:relative; }
+  .cart-count { position:absolute; top:-6px; inset-inline-end:-6px; background:#dc2626; color:#fff; font-size:.7rem; min-width:18px; height:18px; display:flex; align-items:center; justify-content:center; border-radius:999px; padding:0 4px; font-weight:700; }
+  .search { flex:1; max-width:420px; background:#fff; border:1px solid #e2e8f0; border-radius:999px; padding:.5rem 1rem; display:flex; gap:.5rem; align-items:center; }
+  .search input { border:none; outline:none; width:100%; font-size:1rem; background:transparent; }
+  .discounts { background:linear-gradient(135deg,#0f2b42,#1e3a5f); color:#fff; border-radius:20px; padding:1.5rem 2rem; margin-bottom:2rem; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:1rem; }
+  .discounts h2 { font-size:1.4rem; margin-bottom:.25rem; }
+  .discounts p { color:#cbd5e1; }
+  .badge { background:#facc15; color:#0b1e33; font-weight:700; padding:.5rem 1.1rem; border-radius:999px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:1.5rem; }
+  .card { background:#fff; border:1px solid #edf2f7; border-radius:20px; overflow:hidden; transition:.2s; display:flex; flex-direction:column; }
+  .card:hover { transform:translateY(-4px); box-shadow:0 18px 30px -8px rgba(0,30,60,.12); }
+  .card img { width:100%; aspect-ratio:1/1; object-fit:cover; background:#f1f5f9; display:block; }
+  .info { padding:1rem; display:flex; flex-direction:column; flex:1; gap:.4rem; }
+  .cat { font-size:.7rem; letter-spacing:.05em; text-transform:uppercase; background:#eef2f6; color:#1e3a5f; padding:.2rem .6rem; border-radius:999px; align-self:flex-start; font-weight:600; }
+  .name { font-weight:600; font-size:.98rem; line-height:1.3; }
+  .price { font-weight:700; font-size:1.2rem; color:#0f2b42; margin-top:auto; }
+  .add-btn { margin-top:.6rem; background:#0b1e33; color:#fff; border:none; padding:.55rem .8rem; border-radius:10px; font-weight:600; cursor:pointer; font-size:.85rem; width:100%; }
+  .add-btn:hover { opacity:.9; }
+  .loader, .empty { text-align:center; padding:3rem; color:#64748b; }
+  .error { background:#fee2e2; color:#b91c1c; padding:1rem 1.5rem; border-radius:14px; margin-bottom:1.5rem; }
+  .success { background:#dcfce7; color:#166534; padding:1rem 1.5rem; border-radius:14px; margin-bottom:1.5rem; }
+  .admin-panel { max-width:900px; margin:0 auto; }
+  .admin-card { background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:1.5rem; margin-bottom:1.5rem; }
+  .admin-card h3 { margin-bottom:1rem; font-size:1.1rem; }
+  .form-row { display:flex; flex-wrap:wrap; gap:1rem; margin-bottom:1rem; }
+  .form-row label { flex:1; min-width:180px; display:flex; flex-direction:column; gap:.35rem; font-size:.85rem; font-weight:500; color:#475569; }
+  .form-row input, .form-row select { padding:.6rem .8rem; border:1px solid #cbd5e1; border-radius:10px; font-size:.95rem; }
+  .btn { background:#0b1e33; color:#fff; border:none; padding:.7rem 1.4rem; border-radius:10px; font-weight:600; cursor:pointer; font-size:.95rem; }
+  .btn:hover { opacity:.9; }
+  .btn-danger { background:#dc2626; }
+  .btn-sm { padding:.35rem .7rem; font-size:.8rem; border-radius:8px; }
+  .login-box { max-width:400px; margin:4rem auto; background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:2rem; }
+  .login-box h3 { margin-bottom:1.2rem; }
+  .login-box input { width:100%; padding:.7rem; border:1px solid #cbd5e1; border-radius:10px; margin-bottom:1rem; font-size:1rem; }
+  .admin-table { width:100%; border-collapse:collapse; font-size:.9rem; }
+  .admin-table th, .admin-table td { padding:.6rem .5rem; border-bottom:1px solid #e2e8f0; text-align:start; vertical-align:middle; }
+  .admin-table th { color:#64748b; font-weight:600; font-size:.8rem; text-transform:uppercase; }
+  .admin-table img { width:40px; height:40px; object-fit:cover; border-radius:8px; }
+  .actions { display:flex; gap:.3rem; }
+  .modal { position:fixed; inset:0; background:rgba(0,0,0,.5); display:flex; align-items:center; justify-content:center; z-index:100; padding:1rem; }
+  .modal-box { background:#fff; border-radius:16px; padding:1.5rem; width:min(600px,100%); max-height:90vh; overflow:auto; }
+  .modal-box h3 { margin-bottom:1rem; }
+  .modal-actions { display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem; }
+  .cart-item { display:flex; gap:1rem; align-items:center; background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:1rem; margin-bottom:1rem; }
+  .cart-item img { width:70px; height:70px; object-fit:cover; border-radius:10px; }
+  .cart-item-info { flex:1; }
+  .cart-item-info .name { font-weight:600; }
+  .cart-item-info .price { font-size:.95rem; margin-top:.2rem; color:#475569; }
+  .qty-controls { display:flex; align-items:center; gap:.5rem; }
+  .qty-controls button { width:30px; height:30px; border-radius:8px; border:1px solid #cbd5e1; background:#fff; cursor:pointer; font-weight:700; }
+  .cart-total { background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:1.5rem; margin-top:1.5rem; display:flex; justify-content:space-between; align-items:center; font-size:1.2rem; font-weight:700; }
+  .payment-box { background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:1.5rem; margin-top:1.5rem; }
+  .payment-option { display:flex; align-items:center; gap:.7rem; padding:1rem; border:2px solid #0b1e33; border-radius:12px; cursor:pointer; background:#f8fafc; }
+  .payment-option input { accent-color:#0b1e33; width:18px; height:18px; }
+  .order-item { border:1px solid #e2e8f0; border-radius:10px; padding:.8rem; margin-bottom:.5rem; }
+  .hidden { display:none !important; }
+  @media (max-width:640px) {
+    .grid { grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:1rem; }
+    .discounts { flex-direction:column; align-items:flex-start; }
+    .admin-table { font-size:.75rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <div class="brand" data-i18n="brand">White Beard</div>
+    <div class="nav-links">
+      <button id="navShop" class="active" onclick="showView('shop')" data-i18n="navShop">🛍️ Shop</button>
+      <button id="navCart" class="cart-btn" onclick="showView('cart')" data-i18n="navCart">🛒 Cart <span id="cartCount" class="cart-count hidden">0</span></button>
+      <button id="navAccount" onclick="showView('account')" data-i18n="navAccount">👤 Account</button>
+      <button class="lang-btn" onclick="toggleLang()" id="langBtn">🌐 EN</button>
+    </div>
+  </nav>
+
+  <div id="viewShop">
+    <div class="search" style="margin-bottom:1.5rem;">
+      <input id="search" type="text" data-i18n-placeholder="searchPlaceholder" placeholder="Search by product name...">
+    </div>
+    <section class="discounts">
+      <div><h2 data-i18n="discountTitle">🔥 Flash Discounts</h2><p data-i18n="discountSub">Up to 20% off on selected electronics</p></div>
+      <div class="badge" data-i18n="discountBadge">Limited stock</div>
+    </section>
+    <div id="error" class="error" style="display:none;"></div>
+    <div id="loader" class="loader" data-i18n="loading">Loading products...</div>
+    <div id="grid" class="grid"></div>
+  </div>
+
+  <div id="viewCart" class="hidden">
+    <h2 style="margin-bottom:1.5rem;" data-i18n="cartTitle">🛒 Your Cart</h2>
+    <div id="cartItems"></div>
+    <div id="cartEmpty" class="empty hidden" data-i18n="cartEmpty">Your cart is empty.</div>
+    <div id="cartFooter" class="hidden">
+      <div class="cart-total"><span data-i18n="cartTotal">Total</span><span id="cartTotalAmount">0 LYD</span></div>
+      <div class="payment-box">
+        <h3 style="margin-bottom:1rem;" data-i18n="checkoutTitle">Checkout</h3>
+        <div class="form-row">
+          <label><span data-i18n="custName">Full Name</span> <input id="custName" type="text"></label>
+          <label><span data-i18n="custPhone">Phone</span> <input id="custPhone" type="tel"></label>
+        </div>
+        <div class="form-row"><label style="flex:1;"><span data-i18n="custAddress">Address</span> <input id="custAddress" type="text"></label></div>
+        <h4 style="margin:1rem 0 .6rem;" data-i18n="paymentMethod">Payment Method</h4>
+        <label class="payment-option"><input type="radio" name="pay" value="cash" checked><span data-i18n="cashOnly">💵 Cash on Delivery</span></label>
+        <button class="btn" style="width:100%;margin-top:1.2rem;" onclick="placeOrder()" data-i18n="placeOrder">Place Order</button>
+        <p id="orderMsg" style="margin-top:1rem;text-align:center;font-weight:600;"></p>
+      </div>
+    </div>
+  </div>
+
+  <div id="viewAccount" class="hidden">
+    <div id="authBox" class="login-box">
+      <h3 data-i18n="loginTitle">Login / Signup</h3>
+      <input id="authEmail" type="email" data-i18n-placeholder="loginEmail" placeholder="Email">
+      <input id="authPass" type="password" data-i18n-placeholder="loginPass" placeholder="Password">
+      <button class="btn" style="width:100%" onclick="customerLogin()" data-i18n="loginBtn">Login</button>
+      <button class="btn" style="width:100%;margin-top:.6rem;background:#475569;" onclick="customerSignup()" data-i18n="signupBtn">Create Account</button>
+      <p id="authMsg" style="margin-top:.8rem;color:#dc2626;font-size:.9rem;"></p>
+    </div>
+    <div id="accountBox" class="login-box hidden">
+      <h3 data-i18n="myAccount">👤 My Account</h3>
+      <p id="accountEmail" style="margin-bottom:1rem;font-weight:600;"></p>
+      <h4 style="margin-bottom:.6rem;" data-i18n="myOrders">📦 My Orders</h4>
+      <div id="myOrders"></div>
+      <button class="btn btn-danger" style="width:100%;margin-top:1rem;" onclick="customerLogout()" data-i18n="logoutBtn">Logout</button>
+    </div>
+  </div>
+
+  <div id="viewAdmin" class="hidden">
+    <div id="adminLogin" class="login-box">
+      <h3 data-i18n="adminLoginTitle">Admin Login</h3>
+      <input id="loginEmail" type="email" data-i18n-placeholder="loginEmail" placeholder="Email">
+      <input id="loginPass" type="password" data-i18n-placeholder="loginPass" placeholder="Password">
+      <button class="btn" style="width:100%" onclick="adminLogin()" data-i18n="loginBtn">Login</button>
+      <p id="loginMsg" style="margin-top:.8rem;color:#dc2626;font-size:.9rem;"></p>
+    </div>
+    <div id="adminPanel" class="admin-panel hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;">
+        <h2 data-i18n="adminPanelTitle">Admin Panel</h2>
+        <button class="btn btn-sm btn-danger" onclick="adminLogout()" data-i18n="logoutBtn">Logout</button>
+      </div>
+      <div id="adminMsg" class="success" style="display:none;"></div>
+      <div class="admin-card">
+        <h3 data-i18n="addProductTitle">➕ Add Product</h3>
+        <div class="form-row">
+          <label><span data-i18n="fName">Name</span> <input id="pName" type="text" data-i18n-placeholder="fNamePh"></label>
+          <label><span data-i18n="fPrice">Price (LYD)</span> <input id="pPrice" type="number" step="0.01"></label>
+          <label><span data-i18n="fCategory">Category</span> <select id="pCat"></select></label>
+        </div>
+        <div class="form-row"><label style="flex:1;"><span data-i18n="fImgUrl">Image URL</span> <input id="pImg" type="text"></label></div>
+        <div class="form-row"><label style="flex:1;"><span data-i18n="fImgFile">Or upload image</span> <input id="pFile" type="file" accept="image/*"></label></div>
+        <button class="btn" onclick="addProduct()" data-i18n="addBtn">Add</button>
+      </div>
+      <div class="admin-card">
+        <h3 data-i18n="addCategoryTitle">🗂️ Add Category</h3>
+        <div class="form-row"><label style="flex:1;"><span data-i18n="fCatName">Category Name</span> <input id="cName" type="text" data-i18n-placeholder="fCatNamePh"></label></div>
+        <button class="btn" onclick="addCategory()" data-i18n="addCatBtn">Add Category</button>
+      </div>
+      <div class="admin-card">
+        <h3 data-i18n="catListTitle">🗂️ Categories</h3>
+        <table class="admin-table"><thead><tr><th data-i18n="thName">Name</th><th></th></tr></thead><tbody id="adminCatList"></tbody></table>
+      </div>
+      <div class="admin-card">
+        <h3 data-i18n="productsListTitle">📦 Products</h3>
+        <table class="admin-table"><thead><tr><th data-i18n="thImg">Img</th><th data-i18n="thName">Name</th><th data-i18n="thPrice">Price</th><th data-i18n="thCat">Category</th><th></th></tr></thead><tbody id="adminList"></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="editModal" class="modal hidden">
+  <div class="modal-box">
+    <h3 data-i18n="editProductTitle">✏️ Edit Product</h3>
+    <div class="form-row">
+      <label><span data-i18n="fName">Name</span> <input id="eName" type="text"></label>
+      <label><span data-i18n="fPrice">Price</span> <input id="ePrice" type="number" step="0.01"></label>
+      <label><span data-i18n="fCategory">Category</span> <select id="eCat"></select></label>
+    </div>
+    <div class="form-row"><label style="flex:1;"><span data-i18n="fImgUrl">Image URL</span> <input id="eImg" type="text"></label></div>
+    <div class="form-row"><label style="flex:1;"><span data-i18n="fImgFile">Or upload image</span> <input id="eFile" type="file" accept="image/*"></label></div>
+    <div class="modal-actions">
+      <button class="btn btn-danger" onclick="closeEditModal()" data-i18n="cancelBtn">Cancel</button>
+      <button class="btn" onclick="saveProduct()" data-i18n="saveBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // =====================================================
+  // مفاتيح Supabase
+  // =====================================================
+  const SUPABASE_URL      = 'https://kmlagtudqyjztxpajlbx.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_euwDugFR9YFR30xzyjsW_w_QLX6xSTL';
+  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  // ============ ADMIN EMAILS ============
+  const ADMIN_EMAILS = ['admen@test.com'];
+  function isAdminEmail(email){ return ADMIN_EMAILS.includes((email||'').toLowerCase()); }
+
+  const I18N = {
+    en: { brand:'White Beard', navShop:'🛍️ Shop', navCart:'🛒 Cart', navAccount:'👤 Account', searchPlaceholder:'Search by product name...',
+      discountTitle:'🔥 Flash Discounts', discountSub:'Up to 20% off on selected electronics', discountBadge:'Limited stock',
+      loading:'Loading products...', adminLoginTitle:'Admin Login', loginEmail:'Email', loginPass:'Password', loginBtn:'Login',
+      adminPanelTitle:'Admin Panel', logoutBtn:'Logout', addProductTitle:'➕ Add Product', fName:'Name', fNamePh:'e.g. Gaming Mouse',
+      fPrice:'Price (LYD)', fCategory:'Category', fImgUrl:'Image URL', fImgFile:'Or upload image', addBtn:'Add',
+      addCategoryTitle:'🗂️ Add Category', fCatName:'Category Name', fCatNamePh:'e.g. Cameras', addCatBtn:'Add Category',
+      catListTitle:'🗂️ Categories', productsListTitle:'📦 Products', thImg:'Img', thName:'Name', thPrice:'Price', thCat:'Category',
+      editProductTitle:'✏️ Edit Product', saveBtn:'Save', cancelBtn:'Cancel', uncategorized:'Uncategorized', noProducts:'No products found.',
+      delete:'Delete', confirmDelete:'Delete this product?', confirmDelCat:'Delete this category?',
+      catRequired:'Category name required', fieldsRequired:'Name, price and category are required',
+      catAdded:'Category added ✅', catUpdated:'Category updated ✅', catDeleted:'Category deleted ✅',
+      prodAdded:'Product added ✅', prodUpdated:'Product updated ✅', deleted:'Deleted ✅',
+      uploadFailed:'Upload failed: ', editCatPrompt:'New category name:', priceFmt:'en-US',
+      addToCart:'Add to Cart', cartTitle:'🛒 Your Cart', cartEmpty:'Your cart is empty.',
+      cartTotal:'Total', checkoutTitle:'Checkout', custName:'Full Name', custPhone:'Phone', custAddress:'Address',
+      paymentMethod:'Payment Method', cashOnly:'💵 Cash on Delivery', placeOrder:'Place Order',
+      orderSuccess:'Order placed ✅', orderMissing:'Please fill all fields', addedToCart:'Added to cart ✅',
+      loginTitle:'Login / Signup', signupBtn:'Create Account', myAccount:'My Account', myOrders:'My Orders',
+      noOrders:'No orders yet', loginRequired:'Please log in first to place an order',
+      orderSaved:'Order saved ✅', accountCreated:'Account created! You can login now.',
+      adminOnly:'This account is not an admin', adminUsePanel:'Admin accounts must use the admin panel (#admin)',
+      adminNoOrder:'Admin accounts cannot place orders' },
+    ar: { brand:'White Beard', navShop:'🛍️ المتجر', navCart:'🛒 السلة', navAccount:'👤 الحساب', searchPlaceholder:'ابحث باسم المنتج...',
+      discountTitle:'🔥 تخفيضات سريعة', discountSub:'خصم يصل إلى 20% على إلكترونيات مختارة', discountBadge:'كمية محدودة',
+      loading:'جاري تحميل المنتجات...', adminLoginTitle:'دخول الأدمن', loginEmail:'البريد الإلكتروني', loginPass:'كلمة المرور', loginBtn:'دخول',
+      adminPanelTitle:'لوحة الأدمن', logoutBtn:'خروج', addProductTitle:'➕ إضافة منتج', fName:'الاسم', fNamePh:'مثال: ماوس للألعاب',
+      fPrice:'السعر (د.ل)', fCategory:'التصنيف', fImgUrl:'رابط الصورة', fImgFile:'أو ارفع صورة', addBtn:'إضافة',
+      addCategoryTitle:'🗂️ إضافة تصنيف', fCatName:'اسم التصنيف', fCatNamePh:'مثال: كاميرات', addCatBtn:'إضافة التصنيف',
+      catListTitle:'🗂️ التصنيفات', productsListTitle:'📦 المنتجات', thImg:'صورة', thName:'الاسم', thPrice:'السعر', thCat:'التصنيف',
+      editProductTitle:'✏️ تعديل المنتج', saveBtn:'حفظ', cancelBtn:'إلغاء', uncategorized:'غير مصنف', noProducts:'لا توجد منتجات.',
+      delete:'حذف', confirmDelete:'حذف هذا المنتج؟', confirmDelCat:'حذف هذا التصنيف؟',
+      catRequired:'اسم التصنيف مطلوب', fieldsRequired:'الاسم والسعر والتصنيف مطلوبة',
+      catAdded:'تم إضافة التصنيف ✅', catUpdated:'تم تحديث التصنيف ✅', catDeleted:'تم حذف التصنيف ✅',
+      prodAdded:'تم إضافة المنتج ✅', prodUpdated:'تم تحديث المنتج ✅', deleted:'تم الحذف ✅',
+      uploadFailed:'فشل الرفع: ', editCatPrompt:'اسم التصنيف الجديد:', priceFmt:'ar-LY',
+      addToCart:'أضف إلى السلة', cartTitle:'🛒 سلة التسوق', cartEmpty:'السلة فارغة.',
+      cartTotal:'الإجمالي', checkoutTitle:'إتمام الطلب', custName:'الاسم الكامل', custPhone:'الهاتف', custAddress:'العنوان',
+      paymentMethod:'طريقة الدفع', cashOnly:'💵 الدفع نقداً عند الاستلام', placeOrder:'تأكيد الطلب',
+      orderSuccess:'تم إرسال الطلب ✅', orderMissing:'يرجى ملء جميع الحقول', addedToCart:'تمت الإضافة ✅',
+      loginTitle:'تسجيل الدخول / إنشاء حساب', signupBtn:'إنشاء حساب', myAccount:'حسابي', myOrders:'طلباتي',
+      noOrders:'لا توجد طلبات بعد', loginRequired:'يجب تسجيل الدخول أولاً لإتمام الطلب',
+      orderSaved:'تم حفظ الطلب ✅', accountCreated:'تم إنشاء الحساب! يمكنك تسجيل الدخول الآن.',
+      adminOnly:'هذا الحساب ليس أدمن', adminUsePanel:'حسابات الأدمن يجب أن تستخدم لوحة الأدمن (#admin)',
+      adminNoOrder:'حسابات الأدمن لا يمكنها الطلب' }
+  };
+
+  let currentLang = localStorage.getItem('lang') || 'en';
+  const t = (k) => (I18N[currentLang] && I18N[currentLang][k]) || I18N.en[k] || k;
+  function fmtPrice(v){ const n=Number(v)||0; return new Intl.NumberFormat(t('priceFmt'),{style:'currency',currency:'LYD',minimumFractionDigits:2,maximumFractionDigits:2}).format(n); }
+  function applyLanguage(){
+    document.documentElement.lang=currentLang;
+    document.documentElement.dir=currentLang==='ar'?'rtl':'ltr';
+    document.getElementById('langBtn').textContent=currentLang==='en'?'🌐 EN':'🌐 AR';
+    document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>el.placeholder=t(el.dataset.i18nPlaceholder));
+    render(currentFiltered()); loadAdminList(); loadAdminCategories(); renderCart(); refreshAccount();
+  }
+  function toggleLang(){ currentLang=currentLang==='en'?'ar':'en'; localStorage.setItem('lang',currentLang); applyLanguage(); }
+
+  const gridEl=document.getElementById('grid'), loaderEl=document.getElementById('loader'), errorEl=document.getElementById('error'), searchEl=document.getElementById('search');
+  let products=[];
+
+  let cart=JSON.parse(localStorage.getItem('cart')||'[]');
+  function saveCart(){ localStorage.setItem('cart',JSON.stringify(cart)); updateCartCount(); }
+  function updateCartCount(){ const total=cart.reduce((s,i)=>s+i.qty,0); const el=document.getElementById('cartCount'); el.textContent=total; el.classList.toggle('hidden',total===0); }
+  function addToCart(id){
+    const p=products.find(x=>x.id===id); if(!p) return;
+    const ex=cart.find(i=>i.id===id); if(ex) ex.qty++; else cart.push({id:p.id,name:p.name,price:p.price,image_url:p.image_url,qty:1});
+    saveCart(); showToast(t('addedToCart'));
+  }
+  function changeQty(id,d){ const it=cart.find(i=>i.id===id); if(!it) return; it.qty+=d; if(it.qty<=0) cart=cart.filter(i=>i.id!==id); saveCart(); renderCart(); }
+  function renderCart(){
+    const itemsEl=document.getElementById('cartItems'), emptyEl=document.getElementById('cartEmpty'), footerEl=document.getElementById('cartFooter');
+    if(!itemsEl) return;
+    if(!cart.length){ itemsEl.innerHTML=''; emptyEl.classList.remove('hidden'); footerEl.classList.add('hidden'); return; }
+    emptyEl.classList.add('hidden'); footerEl.classList.remove('hidden'); itemsEl.innerHTML='';
+    let total=0;
+    cart.forEach(item=>{
+      total+=item.price*item.qty;
+      const el=document.createElement('div'); el.className='cart-item';
+      el.innerHTML=`<img src="${esc(item.image_url||'https://placehold.co/100x100?text=No+Image')}"><div class="cart-item-info"><div class="name">${esc(item.name)}</div><div class="price">${fmtPrice(item.price)}</div></div><div class="qty-controls"><button onclick="changeQty(${item.id},-1)">−</button><span>${item.qty}</span><button onclick="changeQty(${item.id},+1)">+</button></div>`;
+      itemsEl.appendChild(el);
+    });
+    document.getElementById('cartTotalAmount').textContent=fmtPrice(total);
+  }
+
+  async function placeOrder(){
+    const { data:{ session } } = await supabaseClient.auth.getSession();
+    const msg=document.getElementById('orderMsg');
+    if(!session){
+      msg.textContent=t('loginRequired'); msg.style.color='#dc2626';
+      setTimeout(()=>{ showView('account'); }, 1200);
+      return;
+    }
+    if(isAdminEmail(session.user.email)){
+      msg.textContent=t('adminNoOrder'); msg.style.color='#dc2626'; return;
+    }
+    const name=document.getElementById('custName').value.trim();
+    const phone=document.getElementById('custPhone').value.trim();
+    const address=document.getElementById('custAddress').value.trim();
+    if(!name||!phone||!address){ msg.textContent=t('orderMissing'); msg.style.color='#dc2626'; return; }
+
+    const items = cart.map(i=>({id:i.id,name:i.name,price:i.price,qty:i.qty}));
+    const total = cart.reduce((s,i)=>s+i.price*i.qty,0);
+    const { error } = await supabaseClient.from('orders').insert({
+      user_id: session.user.id, customer_name:name, phone, address, items, total, payment_method:'cash'
+    });
+    if(error){ msg.textContent=error.message; msg.style.color='#dc2626'; return; }
+
+    msg.textContent=t('orderSaved'); msg.style.color='#166534';
+    cart=[]; saveCart(); renderCart();
+    document.getElementById('custName').value='';
+    document.getElementById('custPhone').value='';
+    document.getElementById('custAddress').value='';
+    setTimeout(()=>{ showView('shop'); msg.textContent=''; }, 2000);
+  }
+
+  let customerUser=null;
+  async function customerLogin(){
+    const email=document.getElementById('authEmail').value.trim();
+    const pass=document.getElementById('authPass').value;
+    const msg=document.getElementById('authMsg'); msg.textContent=''; msg.style.color='#dc2626';
+    if(isAdminEmail(email)){ msg.textContent=t('adminUsePanel'); return; }
+    const { data, error } = await supabaseClient.auth.signInWithPassword({email,password:pass});
+    if(error){ msg.textContent=error.message; return; }
+    if(isAdminEmail(data.user.email)){
+      await supabaseClient.auth.signOut();
+      msg.textContent=t('adminUsePanel'); return;
+    }
+    customerUser=data.user;
+    await refreshAccount();
+  }
+  async function customerSignup(){
+    const email=document.getElementById('authEmail').value.trim();
+    const pass=document.getElementById('authPass').value;
+    const msg=document.getElementById('authMsg'); msg.textContent='';
+    if(isAdminEmail(email)){ msg.textContent=t('adminUsePanel'); msg.style.color='#dc2626'; return; }
+    const { data, error } = await supabaseClient.auth.signUp({email,password:pass});
+    if(error){ msg.textContent=error.message; msg.style.color='#dc2626'; return; }
+    msg.style.color='#166534'; msg.textContent=t('accountCreated');
+  }
+  async function customerLogout(){
+    await supabaseClient.auth.signOut(); customerUser=null;
+    await refreshAccount();
+  }
+  async function refreshAccount(){
+    const authBox=document.getElementById('authBox'), accBox=document.getElementById('accountBox');
+    if(!authBox) return;
+    const { data:{ session } } = await supabaseClient.auth.getSession();
+    if(!session || isAdminEmail(session.user.email)){
+      customerUser=null;
+      authBox.classList.remove('hidden'); accBox.classList.add('hidden'); return;
+    }
+    customerUser=session.user;
+    authBox.classList.add('hidden'); accBox.classList.remove('hidden');
+    document.getElementById('accountEmail').textContent=session.user.email;
+
+    const { data } = await supabaseClient.from('orders').select('*').order('created_at',{ascending:false});
+    const el=document.getElementById('myOrders');
+    if(!data||!data.length){ el.innerHTML=`<p style="color:#64748b">${t('noOrders')}</p>`; return; }
+    el.innerHTML=data.map(o=>`
+      <div class="order-item">
+        <div style="font-weight:600">Order #${o.id}</div>
+        <div style="font-size:.85rem;color:#64748b">${new Date(o.created_at).toLocaleString()}</div>
+        <div style="margin-top:.3rem;font-weight:600">${fmtPrice(o.total)}</div>
+      </div>`).join('');
+  }
+
+  function showToast(text){ const el=document.createElement('div'); el.textContent=text; el.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0b1e33;color:#fff;padding:.8rem 1.5rem;border-radius:12px;z-index:200;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.2);'; document.body.appendChild(el); setTimeout(()=>el.remove(),2000); }
+  function esc(s){ const d=document.createElement('div'); d.textContent=s??''; return d.innerHTML; }
+  function currentFiltered(){ const q=searchEl.value.trim().toLowerCase(); return q?products.filter(p=>p.name.toLowerCase().includes(q)):products; }
+
+  function render(list){
+    gridEl.innerHTML='';
+    if(!list.length){ gridEl.innerHTML=`<div class="empty">${t('noProducts')}</div>`; return; }
+    const frag=document.createDocumentFragment();
+    list.forEach(p=>{
+      const card=document.createElement('div'); card.className='card';
+      card.innerHTML=`<img src="${esc(p.image_url||'https://placehold.co/600x600?text=No+Image')}" alt="${esc(p.name)}" loading="lazy"><div class="info"><span class="cat">${esc(p.category_name||t('uncategorized'))}</span><div class="name">${esc(p.name)}</div><div class="price">${fmtPrice(p.price)}</div><button class="add-btn" onclick="addToCart(${p.id})">${t('addToCart')}</button></div>`;
+      frag.appendChild(card);
+    });
+    gridEl.appendChild(frag);
+  }
+  function applyFilter(){ render(currentFiltered()); }
+
+  async function loadProducts(){
+    try{
+      const { data, error } = await supabaseClient.from('products').select('id,name,price,image_url,categories(name)').order('id',{ascending:true});
+      if(error) throw error;
+      products=(data||[]).map(p=>({id:p.id,name:p.name,price:p.price,image_url:p.image_url,category_name:p.categories?.name||t('uncategorized')}));
+      render(products); loaderEl.style.display='none';
+    }catch(err){ loaderEl.style.display='none'; errorEl.style.display='block'; errorEl.textContent='Error: '+err.message; }
+  }
+  searchEl.addEventListener('input',applyFilter);
+
+  function showView(v){
+    document.getElementById('viewShop').classList.toggle('hidden',v!=='shop');
+    document.getElementById('viewCart').classList.toggle('hidden',v!=='cart');
+    document.getElementById('viewAdmin').classList.toggle('hidden',v!=='admin');
+    document.getElementById('viewAccount').classList.toggle('hidden',v!=='account');
+    document.getElementById('navShop').classList.toggle('active',v==='shop');
+    document.getElementById('navCart').classList.toggle('active',v==='cart');
+    document.getElementById('navAccount').classList.toggle('active',v==='account');
+    if(v==='admin') refreshAdmin();
+    if(v==='cart') renderCart();
+    if(v==='account') refreshAccount();
+  }
+
+  let currentUser=null;
+  async function adminLogin(){
+    const email=document.getElementById('loginEmail').value.trim();
+    const pass=document.getElementById('loginPass').value;
+    const msg=document.getElementById('loginMsg'); msg.textContent='';
+    if(!isAdminEmail(email)){ msg.textContent=t('adminOnly'); return; }
+    const { data, error } = await supabaseClient.auth.signInWithPassword({email,password:pass});
+    if(error){ msg.textContent=error.message; return; }
+    if(!isAdminEmail(data.user.email)){ await supabaseClient.auth.signOut(); msg.textContent=t('adminOnly'); return; }
+    currentUser=data.user; await refreshAdmin();
+  }
+  async function adminLogout(){
+    await supabaseClient.auth.signOut(); currentUser=null;
+    document.getElementById('adminLogin').classList.remove('hidden');
+    document.getElementById('adminPanel').classList.add('hidden');
+  }
+  async function refreshAdmin(){
+    const { data:{ session } } = await supabaseClient.auth.getSession();
+    if(!session || !isAdminEmail(session.user.email)){
+      document.getElementById('adminLogin').classList.remove('hidden');
+      document.getElementById('adminPanel').classList.add('hidden'); return;
+    }
+    currentUser=session.user;
+    document.getElementById('adminLogin').classList.add('hidden');
+    document.getElementById('adminPanel').classList.remove('hidden');
+    await loadCategories(); await loadAdminCategories(); await loadAdminList();
+  }
+
+  async function loadCategories(){
+    const { data } = await supabaseClient.from('categories').select('id,name').order('id');
+    const sel=document.getElementById('pCat'); const prev=sel.value; sel.innerHTML='';
+    (data||[]).forEach(c=>{ const o=document.createElement('option'); o.value=c.id; o.textContent=c.name; sel.appendChild(o); });
+    if(prev) sel.value=prev;
+  }
+  async function loadAdminCategories(){
+    const tbody=document.getElementById('adminCatList'); if(!tbody) return;
+    const { data } = await supabaseClient.from('categories').select('id,name').order('id');
+    tbody.innerHTML='';
+    (data||[]).forEach(c=>{
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td>${esc(c.name)}</td><td class="actions"><button class="btn btn-sm" onclick="editCategory(${c.id})">✏️</button><button class="btn btn-sm btn-danger" onclick="deleteCategory(${c.id})">🗑️</button></td>`;
+      tbody.appendChild(tr);
+    });
+  }
+  async function addCategory(){
+    const name=document.getElementById('cName').value.trim(); if(!name){ showAdminMsg(t('catRequired'),true); return; }
+    const { error } = await supabaseClient.from('categories').insert({name});
+    if(error){ showAdminMsg(error.message,true); return; }
+    document.getElementById('cName').value=''; showAdminMsg(t('catAdded'));
+    await loadCategories(); await loadAdminCategories();
+  }
+  async function editCategory(id){
+    const { data } = await supabaseClient.from('categories').select('name').eq('id',id).single();
+    const newName = prompt(t('editCatPrompt'), data?.name || '');
+    if(!newName || !newName.trim()) return;
+    const { error } = await supabaseClient.from('categories').update({name:newName.trim()}).eq('id',id);
+    if(error){ showAdminMsg(error.message,true); return; }
+    showAdminMsg(t('catUpdated'));
+    await loadCategories(); await loadAdminCategories(); await loadProducts();
+  }
+  async function deleteCategory(id){
+    if(!confirm(t('confirmDelCat'))) return;
+    const { error } = await supabaseClient.from('categories').delete().eq('id',id);
+    if(error){ showAdminMsg(error.message,true); return; }
+    showAdminMsg(t('catDeleted'));
+    await loadCategories(); await loadAdminCategories(); await loadProducts();
+  }
+
+  async function loadAdminList(){
+    const tbody=document.getElementById('adminList'); if(!tbody) return;
+    const { data, error } = await supabaseClient.from('products').select('id,name,price,image_url,categories(name)').order('id',{ascending:false});
+    if(error){ showAdminMsg('Error: '+error.message,true); return; }
+    tbody.innerHTML='';
+    (data||[]).forEach(p=>{
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td><img src="${esc(p.image_url||'')}" onerror="this.style.display='none'"></td><td>${esc(p.name)}</td><td>${fmtPrice(p.price)}</td><td>${esc(p.categories?.name||'-')}</td><td class="actions"><button class="btn btn-sm" onclick="editProduct(${p.id})">✏️</button><button class="btn btn-sm btn-danger" onclick="deleteProduct(${p.id})">${t('delete')}</button></td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  async function addProduct(){
+    const name=document.getElementById('pName').value.trim();
+    const price=parseFloat(document.getElementById('pPrice').value);
+    const catId=document.getElementById('pCat').value;
+    let imgUrl=document.getElementById('pImg').value.trim();
+    const file=document.getElementById('pFile').files[0];
+    if(!name||!price||!catId){ showAdminMsg(t('fieldsRequired'),true); return; }
+    if(file){
+      const ext=file.name.split('.').pop();
+      const filename=`${Date.now()}.${ext}`;
+      const { error:upErr } = await supabaseClient.storage.from('product-images').upload(filename,file);
+      if(upErr){ showAdminMsg(t('uploadFailed')+upErr.message,true); return; }
+      const { data:pub } = supabaseClient.storage.from('product-images').getPublicUrl(filename);
+      imgUrl=pub.publicUrl;
+    }
+    const { error } = await supabaseClient.from('products').insert({name,price,category_id:catId,image_url:imgUrl});
+    if(error){ showAdminMsg(error.message,true); return; }
+    document.getElementById('pName').value='';
+    document.getElementById('pPrice').value='';
+    document.getElementById('pImg').value='';
+    document.getElementById('pFile').value='';
+    showAdminMsg(t('prodAdded'));
+    await loadAdminList(); await loadProducts();
+  }
+
+  let editingId=null;
+  async function editProduct(id){
+    const { data, error } = await supabaseClient.from('products').select('*').eq('id',id).single();
+    if(error){ showAdminMsg(error.message,true); return; }
+    editingId=id;
+    document.getElementById('eName').value=data.name;
+    document.getElementById('ePrice').value=data.price;
+    document.getElementById('eImg').value=data.image_url||'';
+    document.getElementById('eFile').value='';
+    const sel=document.getElementById('eCat');
+    const { data:cats } = await supabaseClient.from('categories').select('id,name').order('id');
+    sel.innerHTML='';
+    (cats||[]).forEach(c=>{
+      const o=document.createElement('option'); o.value=c.id; o.textContent=c.name;
+      if(c.id===data.category_id) o.selected=true;
+      sel.appendChild(o);
+    });
+    document.getElementById('editModal').classList.remove('hidden');
+  }
+  function closeEditModal(){ editingId=null; document.getElementById('editModal').classList.add('hidden'); }
+
+  async function saveProduct(){
+    if(!editingId) return;
+    const name=document.getElementById('eName').value.trim();
+    const price=parseFloat(document.getElementById('ePrice').value);
+    const catId=document.getElementById('eCat').value;
+    let imgUrl=document.getElementById('eImg').value.trim();
+    const file=document.getElementById('eFile').files[0];
+    if(!name||!price||!catId){ showAdminMsg(t('fieldsRequired'),true); return; }
+    if(file){
+      const ext=file.name.split('.').pop();
+      const filename=`${Date.now()}.${ext}`;
+      const { error:upErr } = await supabaseClient.storage.from('product-images').upload(filename,file);
+      if(upErr){ showAdminMsg(t('uploadFailed')+upErr.message,true); return; }
+      const { data:pub } = supabaseClient.storage.from('product-images').getPublicUrl(filename);
+      imgUrl=pub.publicUrl;
+    }
+    const { error } = await supabaseClient.from('products').update({name,price,category_id:catId,image_url:imgUrl}).eq('id',editingId);
+    if(error){ showAdminMsg(error.message,true); return; }
+    closeEditModal();
+    showAdminMsg(t('prodUpdated'));
+    await loadAdminList(); await loadProducts();
+  }
+
+  async function deleteProduct(id){
+    if(!confirm(t('confirmDelete'))) return;
+    const { error } = await supabaseClient.from('products').delete().eq('id',id);
+    if(error){ showAdminMsg(error.message,true); return; }
+    showAdminMsg(t('deleted'));
+    await loadAdminList(); await loadProducts();
+  }
+
+  function showAdminMsg(text,isError=false){
+    const el=document.getElementById('adminMsg');
+    el.style.display='block';
+    el.textContent=text;
+    el.className=isError?'error':'success';
+    setTimeout(()=>{ el.style.display='none'; },3000);
+  }
+
+  function checkAdminHash(){ if(location.hash==='#admin') showView('admin'); }
+  window.addEventListener('hashchange',checkAdminHash);
+  checkAdminHash();
+  document.addEventListener('keydown',(e)=>{
+    if(e.ctrlKey && e.shiftKey && e.key.toLowerCase()==='a'){
+      e.preventDefault();
+      showView('admin');
+    }
+  });
+
+  applyLanguage();
+  loadProducts();
+  refreshAdmin();
+  refreshAccount();
+</script>
+</body>
+</html>
